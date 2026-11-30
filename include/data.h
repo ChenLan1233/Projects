@@ -9,7 +9,7 @@ typedef struct {
 } SensorList;
 
 void initList(SensorList *list);
-void addNode(SensorList *list, SensorData data);
+int addNode(SensorList *list, SensorData data);
 void printForward(SensorList *list);
 void printBackward(SensorList *list);
 void freeList(SensorList *list);

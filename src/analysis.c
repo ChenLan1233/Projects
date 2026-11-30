@@ -9,6 +9,7 @@ int listToArray(SensorList *list, SensorData **array) {
         *array = NULL;
         return 0;
     }
+    *array = NULL;
     *array = (SensorData *)malloc(list->size * sizeof(SensorData));
     if(*array == NULL) {
         return 0;

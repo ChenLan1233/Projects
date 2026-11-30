@@ -1,43 +1,31 @@
 #include <stdio.h>
-#include "data.h"
-#include "analysis.h"
+#include <stdlib.h>
+#include <time.h>
 
-int main(void)
-{
+#include "sensor.h"
+#include "data.h"
+#include "system.h"
+
+int main(void) {
+    srand((unsigned int)time(NULL));
     SensorList list;
     initList(&list);
-
-    SensorData data1 = {1, 25.5, 60.0, 101.3, "2026-11-02", 0};
-    SensorData data2 = {2, 28.0, 55.0, 100.8, "2026-11-02", 0};
-    SensorData data3 = {3, 22.5, 65.0, 102.1, "2026-11-02", 0};
-
-    addNode(&list, data1);
-    addNode(&list, data2);
-    addNode(&list, data3);
-
-    SensorData *array = NULL;
-    int count = listToArray(&list, &array);
-
-    if (count > 0)
-    {
-        printf("温度最大值：%.2f\n",
-               getMaxValue(array, count, getTemperature));
-
-        printf("温度最小值：%.2f\n",
-               getMinValue(array, count, getTemperature));
-
-        printf("温度平均值：%.2f\n",
-               getAverageValue(array, count, getTemperature));
-
-        printf("湿度平均值：%.2f\n",
-               getAverageValue(array, count, getHumidity));
-
-        printf("气压平均值：%.2f\n",
-               getAverageValue(array, count, getPressure));
-    }     
-
-    freeArray(array);
-    freeList(&list);
-
-    return 0;
+    printf("========== Sensor Monitoring System ==========\n");
+    printf("Please enter the number of sensor records to generate: ");
+    int count;
+    if(scanf("%d, &count") != 1 || count <= 0) {
+        printf("Invalid input! Please enter a positive integer.\n");
+        free(&list);
+        return 1;
+    }
+    int result = generateAndAddSensorData(&list, count);
+    if (result < 0) {
+        printf("Failed to generate sensor data.\n");
+        free(&list);
+        return 1;
+    }
+    printf("\nSuccessfully added %d records.\n", result);
+    printf("Current list size: %d", list.size);
+    printForward(&list);
+    free(&list);
 }

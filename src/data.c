@@ -6,11 +6,11 @@ void initList(SensorList *list) {
     list->tail = NULL;
     list->size = 0;
 }
-void addNode(SensorList *list, SensorData data) {
+int addNode(SensorList *list, SensorData data) {
     SensorNode *newNode = (SensorNode*)malloc(sizeof(SensorNode));
     if (newNode == NULL) {
         printf("Error\n");
-        return;
+        return 0;
     }
     newNode->next = NULL;
     newNode->prev = NULL;
@@ -24,6 +24,7 @@ void addNode(SensorList *list, SensorData data) {
         list->tail = newNode;
     }
     list->size++;
+    return 1;
 }
 void printForward(SensorList *list) {
     SensorNode *current = list->head;
