@@ -13,19 +13,19 @@ int main(void) {
     printf("========== Sensor Monitoring System ==========\n");
     printf("Please enter the number of sensor records to generate: ");
     int count;
-    if(scanf("%d, &count") != 1 || count <= 0) {
+    if(scanf("%d", &count) != 1 || count <= 0) {
         printf("Invalid input! Please enter a positive integer.\n");
-        free(&list);
+        freeList(&list);
         return 1;
     }
     int result = generateAndAddSensorData(&list, count);
     if (result < 0) {
         printf("Failed to generate sensor data.\n");
-        free(&list);
+        freeList(&list);
         return 1;
     }
     printf("\nSuccessfully added %d records.\n", result);
-    printf("Current list size: %d", list.size);
+    printf("Current list size: %d\n", list.size);
     printForward(&list);
-    free(&list);
+    freeList(&list);
 }
