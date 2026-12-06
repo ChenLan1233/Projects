@@ -5,3 +5,4 @@ build/
 # Binaries
 sensor
 sensor_test
+CMakeLists.txt.user
