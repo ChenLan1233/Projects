@@ -14,7 +14,9 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
-    ui->sensorTable->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+
+    ui->sensorTable->horizontalHeader()->setSectionResizeMode(
+        QHeaderView::Stretch);
 
     QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE");
     db.setDatabaseName(
@@ -25,7 +27,13 @@ MainWindow::MainWindow(QWidget *parent)
         return;
     }
 
+    loadRecords(db);
+}
+
+void MainWindow::loadRecords(const QSqlDatabase &db)
+{
     QSqlQuery query(db);
+
     if (!query.exec(
             "SELECT sensor_id, temperature, humidity, pressure, collected_at, "
             "CASE alarm_flag WHEN 0 THEN '正常' WHEN 1 THEN '报警' ELSE '未知' END "
