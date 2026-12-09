@@ -75,5 +75,7 @@ target_link_libraries(sensor_gui PRIVATE Qt6::Sql)
 target_sources(sensor_gui PRIVATE
     ../src/simulation.c
     ../src/analysis.c
+    ../src/data.c
+    ../src/system.c
 )
 target_include_directories(sensor_gui PRIVATE ../include)

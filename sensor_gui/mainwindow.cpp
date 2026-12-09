@@ -253,6 +253,35 @@ void MainWindow::on_simulationButton_clicked()
         return;
     }
 
+    if (count <= 0) {
+        QMessageBox::warning(this, "条数错误", "请至少生成一条记录。");
+        return;
+    }
+
+    SensorList list;
+    initList(&list);
+
+    const int added = generateAndAddSensorDataForId(&list, count, sensorId);
+    if (added != count) {
+        freeList(&list);
+        QMessageBox::critical(this, "生成失败", "未能生成指定条数。");
+        return;
+    }
+
+    SensorData *records = nullptr;
+    const int recordCount = listToArray(&list, &records);
+    freeList(&list);
+
+    std::unique_ptr<SensorData, decltype(&freeArray)> batch(records, &freeArray);
+    if (recordCount != count) {
+        QMessageBox::critical(this, "生成失败", "无法把链表拷贝到数组。");
+        return;
+    }
+
+    const float avgTemperature = getAverageValue(batch.get(), recordCount, getTemperature);
+    const float avgHumidity = getAverageValue(batch.get(), recordCount, getHumidity);
+    const float avgPressure = getAverageValue(batch.get(), recordCount, getPressure);
+
     QSqlDatabase db = QSqlDatabase::database();
     if (!db.transaction()) {
         QMessageBox::critical(this, "无法开始写入", db.lastError().text());
@@ -270,9 +299,8 @@ void MainWindow::on_simulationButton_clicked()
         return;
     }
 
-    for (int i = 0; i < count; ++i) {
-        SensorData data{};
-        generateSensorData(&data, sensorId);
+    for (int i = 0; i < recordCount; i++) {
+        const SensorData &data = batch.get()[i];
 
         query.bindValue(0, data.id);
         query.bindValue(1, roundToTwo(data.temperature));
@@ -299,6 +327,13 @@ void MainWindow::on_simulationButton_clicked()
     }
 
     loadRecords(db);
+    
+    statusBar()->showMessage(
+    QStringLiteral("本批生成 %1 条 | 平均温度 %2 °C | 平均湿度 %3% | 平均气压 %4 kPa")
+        .arg(recordCount)
+        .arg(avgTemperature, 0, 'f', 2)
+        .arg(avgHumidity, 0, 'f', 2)
+        .arg(avgPressure, 0, 'f', 2));
 }
 
 void MainWindow::collectSimulatedRecord()

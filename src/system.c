@@ -2,19 +2,33 @@
 #include "sensor.h"
 #include "data.h"
 #include "simulation.h"
-int generateAndAddSensorData(SensorList *list, int count) {
+static int generateBatch(SensorList *list, int count, int fixedId)
+{
     if (list == NULL || count < 0) {
         return -1;
     }
-    int i, added = 0;
-    for(i = 0; i < count; i++) {
-        SensorData data;
-        generateSensorData(&data, list->size + 1);
+
+    for (int added = 0; added < count; added++) {
+        SensorData data = {0};
+        const int id = fixedId > 0 ? fixedId : list->size + 1;
+
+        generateSensorData(&data, id);
         if (!addNode(list, data)) {
-            printf("Failed to add sensor data.\n");
             return added;
         }
-        added++;
     }
-    return added;
+    return count;
+}
+
+int generateAndAddSensorData(SensorList *list, int count)
+{
+    return generateBatch(list, count, 0);
+}
+
+int generateAndAddSensorDataForId(SensorList *list, int count, int sensorId)
+{
+    if (sensorId <= 0) {
+        return -1;
+    }
+    return generateBatch(list, count, sensorId);
 }

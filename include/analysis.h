@@ -13,5 +13,6 @@ float getMinValue(SensorData *array, int count, GetValueFunc getValue);
 float getAverageValue(SensorData *array, int count, GetValueFunc getValue);
 void sortData(SensorData *data, int count, GetValueFunc getvalue, int ascending);
 int filterData(SensorData *data, int count, GetValueFunc getValue, float threshold, int greater, SensorData *dest);
+int generateAndAddSensorDataForId(SensorList *list, int count, int sensorId);
 
 #endif
