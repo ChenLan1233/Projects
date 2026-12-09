@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(sensor_gui VERSION 0.1 LANGUAGES CXX)
+project(sensor_gui VERSION 0.1 LANGUAGES C CXX)
 
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTOMOC ON)
@@ -71,3 +71,9 @@ endif()
 
 find_package(Qt6 REQUIRED COMPONENTS Sql)
 target_link_libraries(sensor_gui PRIVATE Qt6::Sql)
+
+target_sources(sensor_gui PRIVATE
+    ../src/simulation.c
+    ../src/analysis.c
+)
+target_include_directories(sensor_gui PRIVATE ../include)

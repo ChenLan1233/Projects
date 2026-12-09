@@ -3,6 +3,7 @@
 
 #include <QMainWindow>
 #include <QSqlDatabase>
+#include <QTimer>
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -15,11 +16,20 @@ class MainWindow : public QMainWindow
     Q_OBJECT
 
 public:
-    MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow();
 
+private slots:
+    void on_pushButton_clicked();
+    void on_simulationButton_clicked(); 
+    void on_deleteRecordButton_clicked();
+
 private:
-    Ui::MainWindow *ui;
     void loadRecords(const QSqlDatabase &db);
+    void updateAverages();
+    void collectSimulatedRecord();
+    QTimer *simulationTimer = nullptr;
+    Ui::MainWindow *ui;
 };
-#endif // MAINWINDOW_H
+
+#endif
