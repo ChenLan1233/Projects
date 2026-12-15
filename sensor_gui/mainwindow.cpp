@@ -1,6 +1,6 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
-
+#include <QCoreApplication>
 #include <QFileDialog>
 #include <QHeaderView>
 #include <QSaveFile>
@@ -45,7 +45,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     QSqlDatabase db = QSqlDatabase::addDatabase("QSQLITE");
     db.setDatabaseName(
-        "/home/chenlan/projects/sensor_system/sensor_gui/sensors.db");
+        QCoreApplication::applicationDirPath() + QStringLiteral("/sensors.db"));
 
     if (!db.open()) {
         QMessageBox::critical(this, "数据库打开失败", db.lastError().text());
