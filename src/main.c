@@ -5,6 +5,7 @@
 #include "sensor.h"
 #include "data.h"
 #include "system.h"
+#include "system.h"
 
 int main(void) {
     srand((unsigned int)time(NULL));
@@ -18,7 +19,16 @@ int main(void) {
         freeList(&list);
         return 1;
     }
-    int result = generateAndAddSensorData(&list, count);
+    printf("Please enter the sensor ID: ");
+    int sensorId;
+    if (scanf("%d", &sensorId) != 1 || sensorId <= 0) {
+        printf("Invalid sensor ID! Please enter a positive integer.\n");
+        freeList(&list);
+        return 1;
+    }
+    int result = generateAndAddSensorDataForId(&list, count, sensorId);
+    
+    
     if (result < 0) {
         printf("Failed to generate sensor data.\n");
         freeList(&list);
