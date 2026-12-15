@@ -14,6 +14,8 @@
 #include <QSpinBox>
 #include <QStatusBar>
 #include <utility>
+#include <array>
+#include <vector>
 
 extern "C" {
 #include "simulation.h"
@@ -73,8 +75,6 @@ void MainWindow::loadRecords(const QSqlDatabase &db)
         return;
     }
 
-    // 顺序与 Qt Designer 里设置的选项一致。
-    const QString columns[] = {"temperature", "humidity", "pressure"};
     const int measurement = ui->measurementComboBox->currentIndex();
 
     const QString minText = ui->minValueEdit->text().trimmed().toLower();
@@ -101,39 +101,19 @@ void MainWindow::loadRecords(const QSqlDatabase &db)
     const bool useRange = (hasMin || hasMax) && measurement >= 0 && measurement < 3;
 
     const int mode = ui->statisticComboBox->currentIndex();
+    const bool numericMeasurement = measurement >= 0 && measurement < 3;
+    const bool useExtreme = numericMeasurement && (mode == 1 || mode == 2);
+    const bool sortResults = useRange && hasMin && hasMax;
 
     QString sql = QStringLiteral(
-        "WITH matched AS ("
-        "    SELECT * FROM sensor_records "
-        "    WHERE (:show_all = 1 OR sensor_id = :sensor_id)"
-        ") "
         "SELECT sensor_id, temperature, humidity, pressure, collected_at, "
         "       CASE alarm_flag WHEN 0 THEN '正常' WHEN 1 THEN '报警' "
         "            ELSE '未知' END "
-        "FROM matched");
-        if (measurement == 3) {
-            sql += QStringLiteral(" WHERE alarm_flag = 1");
-        } else if (mode == 1 || mode == 2) {
-            if (measurement < 0 || measurement >= 3) {
-                QMessageBox::warning(this, "缺少选项", "请选择测量项目。");
-                return;
-        }
-
-        const QString &column = columns[measurement];
-        const QString function = mode == 1 ? QStringLiteral("MAX")
-                                           : QStringLiteral("MIN");
-
-        sql += QStringLiteral(" WHERE %1 = (SELECT %2(%1) FROM matched)")
-                   .arg(column, function);
+        "FROM sensor_records WHERE (:show_all = 1 OR sensor_id = :sensor_id)");
+    if (measurement == 3) {
+        sql += QStringLiteral(" AND alarm_flag = 1");
     }
-    if (hasMin && hasMax && useRange) {
-        const QString direction = descending ? QStringLiteral("DESC")
-                                            : QStringLiteral("ASC");
-        sql += QStringLiteral(" ORDER BY %1 %2, record_id")
-                .arg(columns[measurement], direction);
-    } else {
-        sql += QStringLiteral(" ORDER BY record_id");
-    }
+    sql += QStringLiteral(" ORDER BY record_id");
 
     QSqlQuery query(db);
     if (!query.prepare(sql)) {
@@ -148,43 +128,80 @@ void MainWindow::loadRecords(const QSqlDatabase &db)
         return;
     }
 
-    auto *table = ui->sensorTable;
-    table->setRowCount(0);
-
+    std::vector<std::array<QVariant, 6>> rows;
+    std::vector<SensorData> records;
     while (query.next()) {
-        const int row = table->rowCount();
-
-    if (useRange) {
-        if (query.value(measurement + 1).isNull()) {
+        if ((useRange || useExtreme) && query.value(measurement + 1).isNull()) {
             continue;
+        }
+
+        std::array<QVariant, 6> values;
+        for (int column = 0; column < 6; ++column) {
+            values[column] = query.value(column);
         }
 
         SensorData record{};
-        record.temperature = query.value(1).toFloat();
-        record.humidity = query.value(2).toFloat();
-        record.pressure = static_cast<float>(query.value(3).toDouble() / 10.0);
-
-        SensorData matched{};
-        const GetValueFunc getValue = getters[measurement];
-
-        if (hasMin && filterData(&record, 1, getValue, minValue, 1, &matched) == 0) {
-            continue;
-        }
-        if (hasMax && filterData(&record, 1, getValue, maxValue, 0, &matched) == 0) {
-            continue;
-        }
+        // 此处 id 保存原始行下标，排序后用它取回整行。
+        record.id = static_cast<int>(rows.size());
+        record.temperature = values[1].toFloat();
+        record.humidity = values[2].toFloat();
+        record.pressure = static_cast<float>(values[3].toDouble() / 10.0);
+        rows.push_back(values);
+        records.push_back(record);
     }
+
+    if (query.lastError().isValid()) {
+        QMessageBox::critical(this, "查询失败", query.lastError().text());
+        return;
+    }
+
+    const GetValueFunc getValue = numericMeasurement ? getters[measurement] : nullptr;
+    const int count = static_cast<int>(records.size());
+    float extreme = 0.0f;
+    if (useExtreme && count > 0) {
+        extreme = mode == 1 ? getMaxValue(records.data(), count, getValue)
+                            : getMinValue(records.data(), count, getValue);
+    }
+
+    std::vector<SensorData> displayed;
+    displayed.reserve(records.size());
+    for (auto &record : records) {
+        if (useExtreme && getValue(&record) != extreme) {
+            continue;
+        }
+        SensorData matched{};
+        if (useRange && hasMin &&
+            filterData(&record, 1, getValue, minValue, 1, &matched) == 0) {
+            continue;
+        }
+        if (useRange && hasMax &&
+            filterData(&record, 1, getValue, maxValue, 0, &matched) == 0) {
+            continue;
+        }
+        displayed.push_back(record);
+    }
+
+    if (sortResults) {
+        sortData(displayed.data(), static_cast<int>(displayed.size()),
+                 getValue, descending ? 0 : 1);
+    }
+
+    auto *table = ui->sensorTable;
+    table->setRowCount(0);
+    for (const auto &record : displayed) {
+        const auto &values = rows[record.id];
+        const int row = table->rowCount();
         table->insertRow(row);
 
         for (int column = 0; column < 6; ++column) {
-            const auto value = query.value(column);
+            const auto &value = values[column];
             QString text = value.toString();
             if (column >= 1 && column <= 3 && !value.isNull()) {
                 double displayValue = value.toDouble();
                 if (column == 3) {
                     displayValue /= 10.0;
                 }
-            text = QString::number(displayValue, 'f', 2);
+                text = QString::number(displayValue, 'f', 2);
             }
             table->setItem(row, column, new QTableWidgetItem(text));
         }
