@@ -37,17 +37,6 @@ void printForward(SensorList *list) {
         current = current->next;
     }
 }
-void printBackward(SensorList *list) {
-    SensorNode *current = list->tail;
-    while (current != NULL) {
-        printf("编号：%d, 温度：%.2f, 湿度：%.2f, 气压：%.2f\n",
-                current->data.id,
-                current->data.temperature,
-                current->data.humidity,
-                current->data.pressure);
-        current = current->prev;
-    }
-}
 void freeList(SensorList *list) {
     SensorNode *current = list->head;
     while (current != NULL) {

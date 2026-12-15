@@ -8,9 +8,15 @@ int writeSensorRecords(const SensorData *records, int count,
         return 0;
     }
 
-    const char heading[] =
-        "sensor_id\ttemperature_C\thumidity_percent\tpressure_kPa\tcollected_at\talarm_flag\n";
-    if (!writeText(context, heading, sizeof heading - 1)) {
+    char heading[256];
+    const int headingLength = snprintf(
+        heading, sizeof heading,
+        "%-11s %-15s %-18s %-14s %-20s %s\n",
+        "sensor_id", "temperature_C", "humidity_percent",
+        "pressure_kPa", "collected_at", "alarm_flag");
+
+    if (headingLength < 0 || (size_t)headingLength >= sizeof heading ||
+        !writeText(context, heading, (size_t)headingLength)) {
         return 0;
     }
 
@@ -18,7 +24,7 @@ int writeSensorRecords(const SensorData *records, int count,
         const SensorData *record = &records[i];
         char line[256];
         const int length = snprintf(line, sizeof line,
-            "%d\t%.2f\t%.2f\t%.2f\t%.19s\t%d\n",
+            "%-11d %-15.2f %-18.2f %-14.2f %-20.19s %d\n",
             record->id, record->temperature, record->humidity,
             record->pressure, record->time, record->alarmFlag);
 
