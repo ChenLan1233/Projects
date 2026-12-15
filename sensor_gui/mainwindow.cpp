@@ -1,7 +1,10 @@
 #include "mainwindow.h"
 #include "./ui_mainwindow.h"
 
+#include <QFileDialog>
 #include <QHeaderView>
+#include <QSaveFile>
+#include "fileio.h"
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QSqlError>
@@ -351,6 +354,40 @@ void MainWindow::on_simulationButton_clicked()
         .arg(avgTemperature, 0, 'f', 2)
         .arg(avgHumidity, 0, 'f', 2)
         .arg(avgPressure, 0, 'f', 2));
+
+    QFileDialog dialog(this, QStringLiteral("导出本批数据"));
+    dialog.setAcceptMode(QFileDialog::AcceptSave);
+    dialog.setNameFilter(QStringLiteral("文本文件 (*.txt)"));
+    dialog.setDefaultSuffix(QStringLiteral("txt"));
+    dialog.selectFile(QStringLiteral("sensor_%1.txt").arg(sensorId));
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+
+    QSaveFile output(dialog.selectedFiles().first());
+    if (!output.open(QIODevice::WriteOnly)) {
+        QMessageBox::warning(this, "导出失败", output.errorString());
+        return;
+    }
+
+    const auto writeText = [](void *context, const char *text, size_t size) -> int {
+        auto *file = static_cast<QSaveFile *>(context);
+        const auto bytes = static_cast<qint64>(size);
+        return file->write(text, bytes) == bytes;
+    };
+
+    if (!writeSensorRecords(batch.get(), recordCount, writeText, &output)) {
+        output.cancelWriting();
+        QMessageBox::warning(this, "导出失败", "无法写入本批数据。");
+        return;
+    }
+    if (!output.commit()) {
+        QMessageBox::warning(this, "导出失败", output.errorString());
+        return;
+    }
+
+    statusBar()->showMessage(
+        QStringLiteral("已导出 %1 条记录到 %2").arg(recordCount).arg(output.fileName()));
 }
 
 void MainWindow::collectSimulatedRecord()

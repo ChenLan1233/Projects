@@ -77,5 +77,6 @@ target_sources(sensor_gui PRIVATE
     ../src/analysis.c
     ../src/data.c
     ../src/system.c
+    ../src/fileio.c
 )
 target_include_directories(sensor_gui PRIVATE ../include)
